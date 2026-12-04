@@ -1,0 +1,35 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEAP — Gestão Escolar e Acompanhamento Pedagógico</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <style>
+    .sticky-col { position: sticky; left: 0; z-index: 10; }
+    .sticky-corner { position: sticky; left: 0; z-index: 20; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <input type="hidden" id="csrf-token-value" value="{{ csrf_token }}" />
+
+  {% include 'pedagogico/partials/_header.html' %}
+
+  <main id="view-container" class="max-w-[1600px] mx-auto px-4 py-6"></main>
+
+  {% include 'pedagogico/partials/_modal.html' %}
+
+  <script>
+    window.USER_PERMISSIONS = {{ permissoes_json|safe }};
+  </script>
+  <script src="{% static 'js/geap-core.js' %}"></script>
+  <script src="{% static 'js/geap-views.js' %}"></script>
+</body>
+</html>

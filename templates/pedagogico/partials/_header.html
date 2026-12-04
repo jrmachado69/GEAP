@@ -1,0 +1,88 @@
+<header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
+  <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-sm shadow">GEAP</div>
+      <div>
+        <h1 class="text-sm font-extrabold tracking-tight">GEAP — Gestão Escolar e Acompanhamento Pedagógico</h1>
+        <p class="text-[11px] text-slate-400">Centro Educa Mais Padre José Bráulio Sousa Ayres • <span class="text-blue-300 font-semibold">{{ perms.papel_label }}</span></p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      {% if not perms.eh_aluno %}
+        <select id="select-ano" onchange="updateContextConfig()" class="bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl px-3 py-2 text-blue-300">
+          {% for a in anos %}
+            <option value="{{ a }}" {% if a == '2026' %}selected{% endif %}>Ano {{ a }}</option>
+          {% endfor %}
+        </select>
+
+        <select id="select-turma" onchange="updateContextConfig()" class="bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl px-3 py-2 text-white">
+          {% for t in turmas %}
+            <option value="{{ t }}">Turma {{ t }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input type="hidden" id="select-ano" value="2026" />
+        <input type="hidden" id="select-turma" value="{{ perms.turma_aluno }}" />
+      {% endif %}
+
+      <select id="select-periodo" onchange="updateContextConfig()" class="bg-slate-800 border border-slate-700 text-xs font-bold rounded-xl px-3 py-2 text-white">
+        {% for p in periodos %}
+          <option value="{{ p }}">{{ p }}</option>
+        {% endfor %}
+      </select>
+
+      {% if perms.pode_importar %}
+        <label class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer shadow-xs">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar XLSX
+          <input type="file" accept=".xlsx" onchange="handleImportXLSX(event)" class="hidden" />
+        </label>
+      {% endif %}
+
+      {% if not perms.eh_aluno %}
+        <button onclick="exportToXLSX()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-700 cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar
+        </button>
+      {% endif %}
+
+      {% if perms.pode_gerenciar_alunos %}
+        <button onclick="openNewStudentModal()" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> + Aluno
+        </button>
+      {% endif %}
+
+      <div id="edit-controls" class="flex items-center gap-1.5"></div>
+
+      <span id="autosave-indicator" class="text-[11px] text-emerald-400 flex items-center gap-1 px-2">Modo Leitura</span>
+
+      <form method="post" action="{% url 'logout' %}" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="text-xs text-slate-400 hover:text-white px-2 py-1.5 cursor-pointer">Sair ({{ request.user.username }})</button>
+      </form>
+    </div>
+  </div>
+
+  <nav class="max-w-[1600px] mx-auto px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+    {% if perms.eh_aluno %}
+      <button onclick="switchTab('relatorio')" data-tab="relatorio" class="nav-btn">Meu Boletim</button>
+      <button onclick="switchTab('faltas')" data-tab="faltas" class="nav-btn">Minha Frequência</button>
+      <button onclick="switchTab('protagonismo')" data-tab="protagonismo" class="nav-btn">Minha Tutoria</button>
+      <button onclick="switchTab('cadastro')" data-tab="cadastro" class="nav-btn">Minha Ficha</button>
+    {% else %}
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn">Dashboard</button>
+      <button onclick="switchTab('notas')" data-tab="notas" class="nav-btn">Notas (19 Disc.)</button>
+      <button onclick="switchTab('faltas')" data-tab="faltas" class="nav-btn">Frequência (49d)</button>
+      <button onclick="switchTab('conselho')" data-tab="conselho" class="nav-btn">Conselho de Classe</button>
+      <button onclick="switchTab('protagonismo')" data-tab="protagonismo" class="nav-btn">Protagonismo &amp; Tutoria</button>
+      {% if perms.eh_tutor %}
+        <button onclick="switchTab('tutorandos')" data-tab="tutorandos" class="nav-btn">Meus Tutorandos</button>
+      {% endif %}
+      <button onclick="switchTab('horario')" data-tab="horario" class="nav-btn">Montagem de Horário</button>
+      <button onclick="switchTab('consolidado_anual')" data-tab="consolidado_anual" class="nav-btn">Consolidado Anual</button>
+      <button onclick="switchTab('diagnostica')" data-tab="diagnostica" class="nav-btn">Diagnóstica / SEAMA</button>
+      <button onclick="switchTab('saidas_visitas')" data-tab="saidas_visitas" class="nav-btn">Saídas &amp; Visitas</button>
+      <button onclick="switchTab('cadastro')" data-tab="cadastro" class="nav-btn">Busca &amp; Prontuário</button>
+      <button onclick="switchTab('relatorio')" data-tab="relatorio" class="nav-btn">Boletim Individual</button>
+    {% endif %}
+  </nav>
+</header>
