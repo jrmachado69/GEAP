@@ -4,6 +4,7 @@
 let diaHorarioSelecionado = 'SEGUNDA';
 let prontuarioFiltroTexto = '';
 let prontuarioFiltroCurso = 'TODOS';
+let prontuarioTurmaSelecionada = '';
 let prontuarioModoLista = true;
 
 function showToast(message, type = 'success') {
@@ -309,7 +310,10 @@ function switchTab(tabId) {
 function selectStudentAndOpen(studentId, targetTab) {
   appState.ui.selectedStudentId = studentId;
   appState.ui.activeTab = targetTab;
-  if (targetTab === 'cadastro') prontuarioModoLista = false;
+  if (targetTab === 'cadastro') {
+    prontuarioTurmaSelecionada = appState.config?.turma || '100';
+    prontuarioModoLista = false;
+  }
   renderCurrentTab();
 }
 
@@ -1239,11 +1243,12 @@ function getTurmasDisponiveisPorCurso(curso) {
 function navegarTurmaRelativa(delta) {
   const lista = getTurmasDisponiveisPorCurso(prontuarioFiltroCurso);
   if (!lista.length) return;
-  const atual = appState.config?.turma || lista[0];
+  const atual = prontuarioTurmaSelecionada || lista[0];
   let idx = lista.indexOf(atual);
   if (idx === -1) idx = 0;
   const novoIdx = (idx + delta + lista.length) % lista.length;
   const novaTurma = lista[novoIdx];
+  prontuarioTurmaSelecionada = novaTurma;
   const selT = document.getElementById('select-turma');
   if (selT) selT.value = novaTurma;
   prontuarioModoLista = true;
@@ -1257,18 +1262,25 @@ function renderCadastroView() {
   const semestreLabel = (periodoAtual.startsWith('1º') || periodoAtual.startsWith('2º')) ? '1º Semestre' : '2º Semestre';
   const turmasDoCurso = getTurmasDisponiveisPorCurso(prontuarioFiltroCurso);
 
+  if (prontuarioTurmaSelecionada && !turmasDoCurso.includes(prontuarioTurmaSelecionada)) {
+    prontuarioTurmaSelecionada = '';
+  }
+
   const termoLimpo = (prontuarioFiltroTexto || '').trim().toLowerCase();
   const termoDigitos = termoLimpo.replace(/\D/g, '');
+  const temTurmaSelecionada = Boolean(prontuarioTurmaSelecionada);
 
-  const alunosFiltrados = (appState.students || []).filter(stu => {
-    if (!termoLimpo) return true;
-    const nomeMatch = (stu.nome || '').toLowerCase().includes(termoLimpo);
-    const cpfDigitos = String(stu.basicos?.cpf || '').replace(/\D/g, '');
-    const matSiaep = String(stu.matriculas?.matriculaSiaep || stu.basicos?.matriculaSiaep || '').toLowerCase();
-    const cpfMatch = termoDigitos.length >= 3 && cpfDigitos.includes(termoDigitos);
-    const matMatch = matSiaep && matSiaep.includes(termoLimpo);
-    return nomeMatch || cpfMatch || matMatch;
-  });
+  const alunosFiltrados = temTurmaSelecionada
+    ? (appState.students || []).filter(stu => {
+        if (!termoLimpo) return true;
+        const nomeMatch = (stu.nome || '').toLowerCase().includes(termoLimpo);
+        const cpfDigitos = String(stu.basicos?.cpf || '').replace(/\D/g, '');
+        const matSiaep = String(stu.matriculas?.matriculaSiaep || stu.basicos?.matriculaSiaep || '').toLowerCase();
+        const cpfMatch = termoDigitos.length >= 3 && cpfDigitos.includes(termoDigitos);
+        const matMatch = matSiaep && matSiaep.includes(termoLimpo);
+        return nomeMatch || cpfMatch || matMatch;
+      })
+    : [];
 
   const barraBusca = perms.eh_aluno ? '' : `
     <div class="bg-white border border-slate-200 rounded-2xl p-4 mb-5 shadow-xs space-y-3 text-xs no-print">
@@ -1276,32 +1288,35 @@ function renderCadastroView() {
         <div>
           <h2 class="text-sm font-extrabold text-slate-900">Busca &amp; Prontuário Escolar</h2>
           <p class="text-[11px] text-slate-500">
-            Ano <strong>${anoAtual}</strong> • <strong>${periodoAtual} (${semestreLabel})</strong> • Turma <strong>${appState.config?.turma || '100'}</strong>
+            Ano <strong>${anoAtual}</strong> • <strong>${periodoAtual} (${semestreLabel})</strong>
+            ${temTurmaSelecionada ? ` • Turma <strong>${prontuarioTurmaSelecionada}</strong>` : ' • <strong>Nenhuma turma selecionada</strong>'}
           </p>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="prontuarioModoLista = true; renderCurrentTab();"
-            class="px-3 py-1.5 rounded-xl font-bold cursor-pointer ${prontuarioModoLista ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-            Ver Turma (${alunosFiltrados.length})
-          </button>
-          <button onclick="prontuarioModoLista = false; renderCurrentTab();"
-            class="px-3 py-1.5 rounded-xl font-bold cursor-pointer ${!prontuarioModoLista ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-            Ficha Individual
-          </button>
-        </div>
+        ${temTurmaSelecionada ? `
+          <div class="flex items-center gap-2">
+            <button onclick="prontuarioModoLista = true; renderCurrentTab();"
+              class="px-3 py-1.5 rounded-xl font-bold cursor-pointer ${prontuarioModoLista ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              Ver Turma (${alunosFiltrados.length})
+            </button>
+            <button onclick="prontuarioModoLista = false; renderCurrentTab();"
+              class="px-3 py-1.5 rounded-xl font-bold cursor-pointer ${!prontuarioModoLista ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              Ficha Individual
+            </button>
+          </div>
+        ` : ''}
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div class="md:col-span-2">
           <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Nome, CPF ou Matrícula (SIAEP)</label>
-          <input type="text" placeholder="Digite nome, CPF ou matrícula SIAEP..." value="${prontuarioFiltroTexto}"
+          <input type="text" placeholder="Selecione uma turma e digite nome, CPF ou matrícula SIAEP..." value="${prontuarioFiltroTexto}"
             oninput="prontuarioFiltroTexto = this.value; renderCurrentTab();"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-blue-500" />
         </div>
 
         <div>
           <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Curso</label>
-          <select onchange="prontuarioFiltroCurso = this.value; renderCurrentTab();"
+          <select onchange="prontuarioFiltroCurso = this.value; prontuarioTurmaSelecionada = ''; renderCurrentTab();"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
             <option value="TODOS" ${prontuarioFiltroCurso === 'TODOS' ? 'selected' : ''}>Todos os Cursos / Séries</option>
             <option value="INT" ${prontuarioFiltroCurso === 'INT' ? 'selected' : ''}>Informática para Internet (INT)</option>
@@ -1311,16 +1326,29 @@ function renderCadastroView() {
         </div>
 
         <div>
-          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Navegar entre Turmas</label>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Turma</label>
           <div class="flex items-center gap-1">
-            <button onclick="navegarTurmaRelativa(-1)" title="Turma anterior" class="p-2 rounded-xl border border-slate-300 hover:bg-slate-100 cursor-pointer">
+            <button onclick="navegarTurmaRelativa(-1)" ${temTurmaSelecionada ? '' : 'disabled'} title="Turma anterior"
+              class="p-2 rounded-xl border border-slate-300 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
               <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
             </button>
-            <select onchange="const selT = document.getElementById('select-turma'); if (selT) selT.value = this.value; prontuarioModoLista = true; loadStateFromServer(this.value, '${periodoAtual}', '${anoAtual}');"
+            <select onchange="
+                prontuarioTurmaSelecionada = this.value;
+                prontuarioModoLista = true;
+                if (this.value) {
+                  const selT = document.getElementById('select-turma');
+                  if (selT) selT.value = this.value;
+                  loadStateFromServer(this.value, '${periodoAtual}', '${anoAtual}');
+                } else {
+                  renderCurrentTab();
+                }
+              "
               class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
-              ${turmasDoCurso.map(t => `<option value="${t}" ${t === appState.config?.turma ? 'selected' : ''}>Turma ${t}</option>`).join('')}
+              <option value="" ${!temTurmaSelecionada ? 'selected' : ''}>Selecione uma turma...</option>
+              ${turmasDoCurso.map(t => `<option value="${t}" ${t === prontuarioTurmaSelecionada ? 'selected' : ''}>Turma ${t}</option>`).join('')}
             </select>
-            <button onclick="navegarTurmaRelativa(1)" title="Próxima turma" class="p-2 rounded-xl border border-slate-300 hover:bg-slate-100 cursor-pointer">
+            <button onclick="navegarTurmaRelativa(1)" ${temTurmaSelecionada ? '' : 'disabled'} title="Próxima turma"
+              class="p-2 rounded-xl border border-slate-300 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
               <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1329,11 +1357,20 @@ function renderCadastroView() {
     </div>
   `;
 
+  if (!perms.eh_aluno && !temTurmaSelecionada) {
+    return barraBusca + `
+      <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-2 text-xs text-slate-500">
+        <div class="text-sm font-bold text-slate-700">Selecione um Curso ou uma Turma acima para listar os estudantes</div>
+        <p>Após escolher a turma, você poderá filtrar por <strong>Nome</strong>, <strong>CPF</strong> ou <strong>Matrícula SIAEP</strong> e abrir o prontuário individual.</p>
+      </div>
+    `;
+  }
+
   if (prontuarioModoLista && !perms.eh_aluno) {
     if (!alunosFiltrados.length) {
       return barraBusca + `
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center text-xs text-amber-800">
-          Nenhum estudante encontrado com o filtro atual na Turma <strong>${appState.config?.turma || '100'}</strong> (${anoAtual} • ${periodoAtual}).
+          Nenhum estudante encontrado com o filtro atual na Turma <strong>${prontuarioTurmaSelecionada}</strong> (${anoAtual} • ${periodoAtual}).
         </div>
       `;
     }
@@ -1341,7 +1378,7 @@ function renderCadastroView() {
     return barraBusca + `
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between text-xs">
-          <span class="font-bold text-slate-800">Estudantes da Turma ${appState.config?.turma || '100'} (${alunosFiltrados.length})</span>
+          <span class="font-bold text-slate-800">Estudantes da Turma ${prontuarioTurmaSelecionada} (${alunosFiltrados.length})</span>
           <span class="text-slate-500">Clique em "Abrir Prontuário" para consultar ou editar matrícula, eletiva e documentos</span>
         </div>
         <div class="overflow-x-auto">
